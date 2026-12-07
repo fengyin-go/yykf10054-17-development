@@ -14,6 +14,11 @@ from app.services.vibration import VibrationService
 from app.services.thermal import ThermalService
 from app.services.lubrication import LubricationService
 from app.services.component import ComponentService
+from app.services.install import InstallService
+from app.services.measure_point import MeasurePointService
+from app.services.sample import SampleService
+from app.services.commission import CommissionService
+from app.services.inspection import InspectionService
 from app.services.training import TrainingService
 from app.services.feedback import FeedbackService
 from app.services.downtime import DowntimeService
@@ -36,6 +41,11 @@ SERVICES: dict[str, BaseModuleService] = {
     "thermal": ThermalService(),
     "lubrication": LubricationService(),
     "component": ComponentService(),
+    "install": InstallService(),
+    "measure_point": MeasurePointService(),
+    "sample": SampleService(),
+    "commission": CommissionService(),
+    "inspection": InspectionService(),
     "training": TrainingService(),
     "feedback": FeedbackService(),
     "downtime": DowntimeService(),

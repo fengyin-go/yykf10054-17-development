@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from typing import Any
 
 from app.seed import SEED_ROWS
 
@@ -15,6 +16,10 @@ class Store:
         self.path = Path(os.environ.get("WORKBENCH_DB", "runtime/workbench.sqlite3"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.active = ContextVar("workbench_transaction", default=None)
+        self.bootstrap()
+
+    def bootstrap(self) -> None:
+        """建表并写入种子模块（INSERT OR IGNORE，重复调用安全）。"""
         with closing(self.connect()) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS modules (name TEXT PRIMARY KEY, records TEXT NOT NULL)"
@@ -29,6 +34,33 @@ class Store:
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
+
+    @contextmanager
+    def unit(self):
+        """跨模块写事务：在同一连接里加载/修改任意模块的记录列表，退出时统一落库。
+
+        用法::
+
+            with store.unit() as rows:
+                preds = rows("prediction")
+                preds.append(new_row)
+                rows("commission")[0]["status"] = "已完成"
+        """
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            loaded: dict[str, list[dict[str, Any]]] = {}
+
+            def rows(module: str) -> list[dict[str, Any]]:
+                if module not in loaded:
+                    loaded[module] = self.read(db, module)
+                return loaded[module]
+
+            yield rows
+            for name, records in loaded.items():
+                db.execute(
+                    "UPDATE modules SET records=? WHERE name=?",
+                    (json.dumps(records, ensure_ascii=False), name),
+                )
 
     @contextmanager
     def edit(self, module):

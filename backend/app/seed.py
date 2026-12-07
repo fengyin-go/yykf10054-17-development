@@ -1,6 +1,7 @@
 """示例数据：每个模块给几条不同状态的记录，方便起服务后立刻看到内容。"""
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 SEED_ROWS: dict[str, list[dict[str, Any]]] = {
@@ -605,3 +606,13 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
   '负责人': '诊断审计样例3',
   '附注': '诊断审计样例3'}]
 }
+
+# S11 在装部件诊断试验场景：向既有模块追加场景记录，并注册新增领域模块。
+from app.scenario_data import SCENARIO_ROWS as _SCENARIO_ROWS  # noqa: E402
+
+for _module, _rows in _SCENARIO_ROWS.items():
+    if _module in SEED_ROWS:
+        SEED_ROWS[_module].extend(deepcopy(_rows))
+    else:
+        SEED_ROWS[_module] = deepcopy(_rows)
+
